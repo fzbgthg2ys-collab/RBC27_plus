@@ -342,7 +342,7 @@ export default {
     const loaderUrl = new URL("/__rbc27-live/public/mod-loader.js", incomingUrl.origin).href;
     const baseTag = UPSTREAM_BASE_TAG;
     const assetPatchTag = '<script id="rbc27-asset-origin-patch">' + ASSET_ORIGIN_PATCH + '</script>';
-    const statusFilterTag = '<script id="pablo-loader-status-filter">' + PABLO_STATUS_FILTER + '</script>';
+    const statusFilterTag = "<script id=\"pablo-loader-status-filter\">(function(){'use strict';function match(v){var t=String(v||'').toLowerCase().replace(/\\\\s+/g,' ').trim();return t.indexOf('pablo loader')!==-1&&t.indexOf('script downloaded')!==-1;}['log','info','debug','warn'].forEach(function(k){var o=console[k];if(typeof o==='function')console[k]=function(){if([].slice.call(arguments).some(match))return;o.apply(this,arguments);};});function hide(root){if(!root||!root.querySelectorAll)return;root.querySelectorAll('body *').forEach(function(el){if(el.id==='pablo-key-gate'||(el.closest&&el.closest('#pablo-key-gate')))return;if(match(el.textContent)&&el.children.length<=2){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');}});}hide(document);new MutationObserver(function(records){records.forEach(function(r){if(r.type==='childList')r.addedNodes.forEach(function(n){if(n.nodeType===1)hide(n);});else if(r.type==='characterData')hide(r.target.parentElement);});}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});})();</script>";
     const loaderTag = '<script src="' + loaderUrl + '" defer></script>';
 
     const headEnd = html.toLowerCase().lastIndexOf("</head>");
