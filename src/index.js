@@ -1,5 +1,5 @@
 const DEFAULT_UPSTREAM = "https://rbc27.pages.dev";
-const DEFAULT_RAW_BASE = "https://raw.githubusercontent.com/CraftyRobott/RBC27_plus/main";
+const DEFAULT_RAW_BASE = "https://raw.githubusercontent.com/fzbgthg2ys-collab/RBC27_plus/main";
 const DEFAULT_RENDERER_URL = "https://raw.githubusercontent.com/CraftyRobott/RBC27_plus/main/public/scorebug/scorebug.js";
 const UPSTREAM_BASE_TAG = '<base href="https://rbc27.pages.dev/">';
 
@@ -315,7 +315,7 @@ export default {
 
     // The upstream <base> tag would otherwise resolve this script against
     // rbc27.pages.dev. Use an absolute URL to the Worker host.
-    const loaderUrl = "https://rbc27-plus.cr4ften.workers.dev/__rbc27-live/public/mod-loader.js";
+    const loaderUrl = new URL("/__rbc27-live/public/mod-loader.js", incomingUrl.origin).href;
     const baseTag = UPSTREAM_BASE_TAG;
     const assetPatchTag = '<script id="rbc27-asset-origin-patch">' + ASSET_ORIGIN_PATCH + '</script>';
     const loaderTag = '<script src="' + loaderUrl + '" defer></script>';
