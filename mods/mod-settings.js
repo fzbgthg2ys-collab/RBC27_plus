@@ -1,5 +1,5 @@
 // RBC27+ shared mod settings overlay.
-// The button is visible only in GameMaker room 18 (rm_options).
+// Keep the floating menu available whenever the game canvas is present.
 (() => {
   "use strict";
 
@@ -215,7 +215,7 @@
   }
 
   function openPanel() {
-    if (safeReadRoom() !== OPTIONS_ROOM_ID || !backdrop) return;
+    if (!backdrop || !findCanvas()) return;
     renderSettings();
     isOpen = true;
     backdrop.hidden = false;
@@ -319,14 +319,13 @@
   }
 
   function tick() {
-    const inOptions = safeReadRoom() === OPTIONS_ROOM_ID;
     const hasCanvas = updatePosition();
-    const visible = inOptions && hasCanvas;
+    const visible = hasCanvas;
     if (visible !== lastVisible) {
       root.style.display = visible ? "block" : "none";
       lastVisible = visible;
     }
-    if (!inOptions && isOpen) closePanel();
+
   }
 
   function install() {
