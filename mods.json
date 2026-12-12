@@ -4,6 +4,7 @@
     "mods/mod-settings.js",
     "mods/scorebug-selector.js",
     "mods/scorebug-scale.js",
-    "mods/fight-songs.js"
+    "mods/fight-songs.js",
+    "mods/christmas-effects.js"
   ]
 }
