@@ -342,10 +342,11 @@ export default {
     const loaderUrl = new URL("/__rbc27-live/public/mod-loader.js", incomingUrl.origin).href;
     const baseTag = UPSTREAM_BASE_TAG;
     const assetPatchTag = '<script id="rbc27-asset-origin-patch">' + ASSET_ORIGIN_PATCH + '</script>';
+    const statusFilterTag = '<script id="pablo-loader-status-filter">' + PABLO_STATUS_FILTER + '</script>';
     const loaderTag = '<script src="' + loaderUrl + '" defer></script>';
 
     const headEnd = html.toLowerCase().lastIndexOf("</head>");
-    if (headEnd >= 0) html = html.slice(0, headEnd) + brandHeadTags + html.slice(headEnd);
+    if (headEnd >= 0) html = html.slice(0, headEnd) + brandHeadTags + statusFilterTag + html.slice(headEnd);
     else {
       const headOpen = html.match(/<head[^>]*>/i);
       if (headOpen) html = html.replace(headOpen[0], headOpen[0] + brandHeadTags);
