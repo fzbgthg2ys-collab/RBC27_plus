@@ -2,6 +2,8 @@ const DEFAULT_UPSTREAM = "https://rbc27.pages.dev";
 const DEFAULT_RAW_BASE = "https://raw.githubusercontent.com/fzbgthg2ys-collab/RBC27_plus/main";
 const DEFAULT_RENDERER_URL = "https://raw.githubusercontent.com/CraftyRobott/RBC27_plus/main/public/scorebug/scorebug.js";
 const UPSTREAM_BASE_TAG = '<base href="https://rbc27.pages.dev/">';
+const PABLO_KEY_CSS = "#pablo-key-gate{position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.97);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;font-family:Arial,sans-serif;color:#fff}#pablo-key-card{width:min(440px,100%);background:#111;border:2px solid #ec238f;border-radius:16px;padding:24px;box-sizing:border-box;text-align:center;box-shadow:0 0 28px #ec238f55}#pablo-key-card h1{font-size:24px;color:#ff5bb6;margin:0 0 10px}#pablo-key-card p{line-height:1.5;color:#ddd}#pablo-key-card input{box-sizing:border-box;width:100%;padding:13px;border-radius:8px;border:1px solid #777;background:#222;color:#fff;font-size:16px;margin:8px 0}#pablo-key-card button{width:100%;padding:13px;border:0;border-radius:8px;background:#ed238f;color:#fff;font-weight:800;font-size:15px;margin-top:9px;cursor:pointer}#pablo-key-card button.secondary{background:#333}#pablo-key-status{min-height:24px;font-size:13px;color:#ffc2e2;margin-top:12px;overflow-wrap:anywhere}body.pablo-locked{overflow:hidden!important}#pablo-key-gate[hidden]{display:none!important}";
+const PABLO_KEY_JS = "(function(){'use strict';var g=document.getElementById('pablo-key-gate'),m=document.getElementById('pablo-key-main'),s=document.getElementById('pablo-key-status');if(!g||!m||!s)return;document.body.classList.add('pablo-locked');var d=localStorage.getItem('rbc27_pablo_device_id'),r=localStorage.getItem('rbc27_pablo_key_request');if(!d){d=crypto.randomUUID?crypto.randomUUID():'rbc27-'+Date.now()+'-'+Math.random().toString(36).slice(2);localStorage.setItem('rbc27_pablo_device_id',d)}function say(t){s.textContent=t}function requestButton(){m.innerHTML='<button id=\"pablo-request\">GENERATE MY KEY</button>';document.getElementById('pablo-request').onclick=requestKey}function actions(){m.innerHTML='<button id=\"pablo-check\">CHECK APPROVAL</button><button class=\"secondary\" id=\"pablo-new\">GENERATE A NEW KEY</button>';document.getElementById('pablo-check').onclick=check;document.getElementById('pablo-new').onclick=function(){r=null;localStorage.removeItem('rbc27_pablo_key_request');requestButton();say('Generate a new request.')}}function unlock(){g.hidden=true;document.body.classList.remove('pablo-locked')}async function call(p,b){var q=await fetch('/__pablo-key/api/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),x=await q.json().catch(function(){return {}});if(!q.ok)throw Error(x.error||'Server error '+q.status);return x}async function check(){if(!r){requestButton();return}say('Checking approval…');try{var x=await call('key-status',{requestId:r,deviceId:d});if(x.status==='approved'){say('Approved. Unlocking…');unlock()}else if(x.status==='pending'){say('Your key is waiting for admin approval.');actions()}else{say('Your request was not approved or was revoked.');requestButton()}}catch(e){say('Could not check approval: '+e.message);actions()}}async function requestKey(){say('Generating your key…');try{var x=await call('key-request',{deviceId:d});r=x.requestId;localStorage.setItem('rbc27_pablo_key_request',r);m.innerHTML='<p>Your access key:</p><input readonly id=\"pablo-key-value\"><button id=\"pablo-copy\">COPY KEY</button><button class=\"secondary\" id=\"pablo-check\">CHECK APPROVAL</button>';var i=document.getElementById('pablo-key-value');i.value=x.key;document.getElementById('pablo-copy').onclick=async function(){try{await navigator.clipboard.writeText(i.value);say('Key copied. Waiting for admin approval.')}catch(_){i.select();say('Select and copy your key. Waiting for approval.')}};document.getElementById('pablo-check').onclick=check;say('Key created. Waiting for admin approval.')}catch(e){say('Could not create key: '+e.message);requestButton()}}if(r)check();else{requestButton();say('Generate your personal access key. An admin must approve it before RBC27+ unlocks.')}})();";
 
 // Runs before the game scripts. The game removes its injected <base> element
 // during startup, so route dynamically-created relative asset URLs explicitly.
@@ -188,6 +190,19 @@ export default {
   async fetch(request, env) {
     try {
     const incomingUrl = new URL(request.url);
+    if (incomingUrl.pathname === '/__pablo-key/gate.css' || incomingUrl.pathname === '/__pablo-key/client.js') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', {status:405,headers:noStoreHeaders()});
+      const isCss = incomingUrl.pathname.endsWith('.css');
+      return new Response(request.method === 'HEAD' ? null : (isCss ? PABLO_KEY_CSS : PABLO_KEY_JS), {status:200,headers:noStoreHeaders({'Content-Type':isCss?'text/css; charset=utf-8':'application/javascript; charset=utf-8'})});
+    }
+    if (incomingUrl.pathname.startsWith('/__pablo-key/api/')) {
+      const endpoint = incomingUrl.pathname.slice('/__pablo-key/api/'.length);
+      if (!['key-request','key-status'].includes(endpoint) || request.method !== 'POST') return new Response('Not found',{status:404,headers:noStoreHeaders()});
+      const headers = new Headers({'Content-Type':'application/json','Accept':'application/json'});
+      const ip = request.headers.get('CF-Connecting-IP'); if (ip) headers.set('X-Forwarded-For',ip);
+      const upstream = await fetch('https://pablo-admin-dashboard.onrender.com/api/'+endpoint,{method:'POST',headers,body:await request.text(),redirect:'error'});
+      return new Response(await upstream.text(),{status:upstream.status,headers:noStoreHeaders({'Content-Type':upstream.headers.get('content-type')||'application/json'})});
+    }
     const upstreamOrigin = env.UPSTREAM_ORIGIN || DEFAULT_UPSTREAM;
     const rawBase = (env.GITHUB_RAW_BASE || DEFAULT_RAW_BASE).replace(/\/+$/, "");
     // Always use the public, Worker-accessible renderer copy. The original source repository is private.
@@ -303,6 +318,10 @@ export default {
     }
 
     let html = await upstreamResponse.text();
+    const pabloGateMarkup = '<div id="pablo-key-gate" role="dialog" aria-modal="true" aria-labelledby="pablo-key-title"><div id="pablo-key-card"><h1 id="pablo-key-title">PABLO ACCESS KEY</h1><p>Generate your personal access key. An admin must approve it before RBC27+ unlocks.</p><div id="pablo-key-main"></div><div id="pablo-key-status" aria-live="polite">Connecting to access server…</div></div></div><script src="/__pablo-key/client.js"></script>'; 
+    const bodyOpen = html.match(/<body\\b[^>]*>/i); 
+    if (bodyOpen && !html.includes('id="pablo-key-gate"')) html = html.replace(bodyOpen[0], bodyOpen[0] + pabloGateMarkup); 
+    else if (!bodyOpen && !html.includes('id="pablo-key-gate"')) html = pabloGateMarkup + html;
     const iconUrl = rawBase + "/public/rbc27-icon.svg";
     const appleIconUrl = rawBase + "/public/apple-touch-icon.png";
     const manifestUrl = rawBase + "/public/manifest.webmanifest";
@@ -312,6 +331,7 @@ export default {
       '<link rel="manifest" href="' + manifestUrl + '">' +
       '<meta name="theme-color" content="#170044">' +
       '<meta name="apple-mobile-web-app-title" content="RBC27+">';
+    brandHeadTags += '<link rel="stylesheet" href="/__pablo-key/gate.css">';
 
     // The upstream <base> tag would otherwise resolve this script against
     // rbc27.pages.dev. Use an absolute URL to the Worker host.
