@@ -300,32 +300,22 @@
 
   function updatePosition() {
     if (!root) return false;
-    const canvas = findCanvas();
-    if (!canvas) {
-      root.style.display = "none";
-      lastRect = "";
-      return false;
-    }
-    const rect = canvas.getBoundingClientRect();
-    const signature = [rect.left, rect.top, rect.width, rect.height].join(",");
-    if (signature !== lastRect) {
-      root.style.left = rect.left + "px";
-      root.style.top = rect.top + "px";
-      root.style.width = rect.width + "px";
-      root.style.height = rect.height + "px";
-      lastRect = signature;
-    }
+    // The game may render inside a frame or create its canvas after the menu.
+    // Keep the control anchored to the browser viewport instead of requiring
+    // a canvas in this document.
+    root.style.left = "0";
+    root.style.top = "0";
+    root.style.width = "100vw";
+    root.style.height = "100vh";
     return true;
   }
 
   function tick() {
-    const hasCanvas = updatePosition();
-    const visible = hasCanvas;
-    if (visible !== lastVisible) {
-      root.style.display = visible ? "block" : "none";
-      lastVisible = visible;
+    updatePosition();
+    if (!lastVisible) {
+      root.style.display = "block";
+      lastVisible = true;
     }
-
   }
 
   function install() {
@@ -377,7 +367,7 @@
 
     window.setInterval(tick, 200);
     tick();
-    console.info("[RBC27+] Shared mod settings UI ready. It is available in rm_options only.");
+    console.info("[RBC27+] Floating mod settings button ready.");
   }
 
   window.RBC27SettingsUI = {
