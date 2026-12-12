@@ -230,7 +230,7 @@
         display: none; overflow: visible; font-family: Arial, sans-serif;
       }
       #${BUTTON_ID} {
-        position: absolute; right: 2.5%; bottom: 3.5%; pointer-events: auto;
+        position: fixed; top: 12px; right: 12px; pointer-events: auto;
         border: 1px solid rgba(255,255,255,.75); border-radius: 6px;
         padding: 8px 12px; background: #17243a; color: #fff;
         box-shadow: 0 2px 8px rgba(0,0,0,.4); font: 700 12px/1.1 Arial,sans-serif;
@@ -367,7 +367,7 @@
 
     window.setInterval(tick, 200);
     tick();
-    console.info("[RBC27+] Floating mod settings button ready.");
+    console.info("[RBC27+] Floating mod settings button ready at top-right.");
   }
 
   window.RBC27SettingsUI = {
