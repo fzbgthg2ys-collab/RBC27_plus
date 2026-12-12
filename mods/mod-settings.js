@@ -215,7 +215,7 @@
   }
 
   function openPanel() {
-    if (!backdrop || !findCanvas()) return;
+    if (!backdrop) return;
     renderSettings();
     isOpen = true;
     backdrop.hidden = false;
@@ -319,15 +319,18 @@
   }
 
   function install() {
-    if (document.getElementById(ROOT_ID)) return;
+    const existingRoot = document.getElementById(ROOT_ID);
+    if (existingRoot) existingRoot.remove();
     installStyles();
 
     root = makeElement("div");
     root.id = ROOT_ID;
+    Object.assign(root.style, { display: "block", position: "fixed", inset: "0", width: "100vw", height: "100vh", zIndex: "2147483646", pointerEvents: "none" });
 
     button = makeElement("button", "", "RBC27+ MODS");
     button.id = BUTTON_ID;
     button.type = "button";
+    Object.assign(button.style, { display: "block", visibility: "visible", opacity: "1", position: "fixed", top: "12px", right: "12px", left: "auto", zIndex: "2147483647", pointerEvents: "auto", background: "#17243a", color: "#fff", border: "2px solid #fff", borderRadius: "8px", padding: "10px 14px", font: "700 13px Arial,sans-serif" });
     button.setAttribute("aria-controls", PANEL_ID);
     button.setAttribute("aria-expanded", "false");
     button.addEventListener("click", event => {
@@ -367,7 +370,7 @@
 
     window.setInterval(tick, 200);
     tick();
-    console.info("[RBC27+] Floating mod settings button ready at top-right.");
+    console.info("[RBC27+] Floating mod settings button installed:", !!document.getElementById(BUTTON_ID));
   }
 
   window.RBC27SettingsUI = {
