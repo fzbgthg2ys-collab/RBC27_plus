@@ -320,9 +320,12 @@ export default {
     let html = await upstreamResponse.text();
     const keyClientUrl = new URL("/__pablo-key/client.js", incomingUrl.origin).href;
     const pabloGateMarkup = '<div id="pablo-key-gate" role="dialog" aria-modal="true" aria-labelledby="pablo-key-title"><div id="pablo-key-card"><h1 id="pablo-key-title">PABLO ACCESS KEY</h1><p>Generate your personal access key. An admin must approve it before RBC27+ unlocks.</p><div id="pablo-key-main"></div><div id="pablo-key-status" aria-live="polite">Connecting to access server…</div></div></div><script src="' + keyClientUrl + '"></script>'; 
-    const bodyOpen = html.match(/<body\b[^>]*>/i); 
-    if (bodyOpen && !html.includes('id="pablo-key-gate"')) html = html.replace(bodyOpen[0], bodyOpen[0] + pabloGateMarkup); 
-    else if (!bodyOpen && !html.includes('id="pablo-key-gate"')) html = pabloGateMarkup + html;
+    // Insert the gate at the end of the document so the game startup code
+    // cannot replace it while building the game interface.
+    if (!html.includes('id="pablo-key-gate"')) {
+      if (/<\/body>/i.test(html)) html = html.replace(/<\/body>/i, pabloGateMarkup + "</body>");
+      else html += pabloGateMarkup;
+    }
     const iconUrl = rawBase + "/public/rbc27-icon.svg";
     const appleIconUrl = rawBase + "/public/apple-touch-icon.png";
     const manifestUrl = rawBase + "/public/manifest.webmanifest";
