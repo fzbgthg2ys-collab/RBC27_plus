@@ -319,7 +319,7 @@ export default {
 
     let html = await upstreamResponse.text();
     const pabloGateMarkup = '<div id="pablo-key-gate" role="dialog" aria-modal="true" aria-labelledby="pablo-key-title"><div id="pablo-key-card"><h1 id="pablo-key-title">PABLO ACCESS KEY</h1><p>Generate your personal access key. An admin must approve it before RBC27+ unlocks.</p><div id="pablo-key-main"></div><div id="pablo-key-status" aria-live="polite">Connecting to access server…</div></div></div><script src="/__pablo-key/client.js"></script>'; 
-    const bodyOpen = html.match(/<body\\b[^>]*>/i); 
+    const bodyOpen = html.match(/<body\b[^>]*>/i); 
     if (bodyOpen && !html.includes('id="pablo-key-gate"')) html = html.replace(bodyOpen[0], bodyOpen[0] + pabloGateMarkup); 
     else if (!bodyOpen && !html.includes('id="pablo-key-gate"')) html = pabloGateMarkup + html;
     const iconUrl = rawBase + "/public/rbc27-icon.svg";
