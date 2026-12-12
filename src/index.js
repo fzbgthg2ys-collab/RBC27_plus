@@ -325,7 +325,7 @@ export default {
     const iconUrl = rawBase + "/public/rbc27-icon.svg";
     const appleIconUrl = rawBase + "/public/apple-touch-icon.png";
     const manifestUrl = rawBase + "/public/manifest.webmanifest";
-    const brandHeadTags =
+    let brandHeadTags =
       '<link rel="icon" type="image/svg+xml" href="' + iconUrl + '">' +
       '<link rel="apple-touch-icon" sizes="180x180" href="' + appleIconUrl + '">' +
       '<link rel="manifest" href="' + manifestUrl + '">' +
