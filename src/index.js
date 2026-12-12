@@ -19,7 +19,7 @@ const ASSET_ORIGIN_PATCH = `(() => {
     if (/^(?:data:|blob:|javascript:|#|\\/\\/)/i.test(value)) return value;
     // Keep RBC27+ Worker endpoints on this origin. In particular, the live
     // mod loader fetches /__rbc27-live/mods.json from this Worker.
-    if (/^\\/(?:__rbc27-live|__rbc27-scorebug|__rbc27)(?:\\/|$)/i.test(value)) return location.origin + value;
+    if (/^\\/(?:__rbc27-live|__rbc27-scorebug|__rbc27|__pablo-key)(?:\\/|$)/i.test(value)) return location.origin + value;
     try {
       const url = new URL(value, upstream);
       if (url.origin === upstreamOrigin && isScorebugAsset(url.pathname)) {
@@ -318,7 +318,8 @@ export default {
     }
 
     let html = await upstreamResponse.text();
-    const pabloGateMarkup = '<div id="pablo-key-gate" role="dialog" aria-modal="true" aria-labelledby="pablo-key-title"><div id="pablo-key-card"><h1 id="pablo-key-title">PABLO ACCESS KEY</h1><p>Generate your personal access key. An admin must approve it before RBC27+ unlocks.</p><div id="pablo-key-main"></div><div id="pablo-key-status" aria-live="polite">Connecting to access server…</div></div></div><script src="/__pablo-key/client.js"></script>'; 
+    const keyClientUrl = new URL("/__pablo-key/client.js", incomingUrl.origin).href;
+    const pabloGateMarkup = '<div id="pablo-key-gate" role="dialog" aria-modal="true" aria-labelledby="pablo-key-title"><div id="pablo-key-card"><h1 id="pablo-key-title">PABLO ACCESS KEY</h1><p>Generate your personal access key. An admin must approve it before RBC27+ unlocks.</p><div id="pablo-key-main"></div><div id="pablo-key-status" aria-live="polite">Connecting to access server…</div></div></div><script src="' + keyClientUrl + '"></script>'; 
     const bodyOpen = html.match(/<body\b[^>]*>/i); 
     if (bodyOpen && !html.includes('id="pablo-key-gate"')) html = html.replace(bodyOpen[0], bodyOpen[0] + pabloGateMarkup); 
     else if (!bodyOpen && !html.includes('id="pablo-key-gate"')) html = pabloGateMarkup + html;
@@ -331,7 +332,7 @@ export default {
       '<link rel="manifest" href="' + manifestUrl + '">' +
       '<meta name="theme-color" content="#170044">' +
       '<meta name="apple-mobile-web-app-title" content="RBC27+">';
-    brandHeadTags += '<link rel="stylesheet" href="/__pablo-key/gate.css">';
+    brandHeadTags += '<link rel="stylesheet" href="' + new URL("/__pablo-key/gate.css", incomingUrl.origin).href + '">';
 
     // The upstream <base> tag would otherwise resolve this script against
     // rbc27.pages.dev. Use an absolute URL to the Worker host.
