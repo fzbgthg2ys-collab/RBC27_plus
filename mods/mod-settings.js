@@ -230,7 +230,7 @@
         display: none; overflow: visible; font-family: Arial, sans-serif;
       }
       #${BUTTON_ID} {
-        position: fixed; top: 12px; right: 12px; pointer-events: auto;
+        position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); pointer-events: auto;
         border: 1px solid rgba(255,255,255,.75); border-radius: 6px;
         padding: 8px 12px; background: #17243a; color: #fff;
         box-shadow: 0 2px 8px rgba(0,0,0,.4); font: 700 12px/1.1 Arial,sans-serif;
@@ -330,7 +330,7 @@
     button = makeElement("button", "", "RBC27+ MODS");
     button.id = BUTTON_ID;
     button.type = "button";
-    Object.assign(button.style, { display: "block", visibility: "visible", opacity: "1", position: "fixed", top: "12px", right: "12px", left: "auto", zIndex: "2147483647", pointerEvents: "auto", background: "#17243a", color: "#fff", border: "2px solid #fff", borderRadius: "8px", padding: "10px 14px", font: "700 13px Arial,sans-serif" });
+    Object.assign(button.style, { display: "block", visibility: "visible", opacity: "1", position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 12px)", right: "calc(env(safe-area-inset-right, 0px) + 12px)", left: "auto", zIndex: "2147483647", pointerEvents: "auto", background: "#17243a", color: "#fff", border: "2px solid #fff", borderRadius: "8px", padding: "10px 14px", font: "700 13px Arial,sans-serif" });
     button.setAttribute("aria-controls", PANEL_ID);
     button.setAttribute("aria-expanded", "false");
     button.addEventListener("click", event => {
@@ -360,15 +360,35 @@
     panel.append(header, contentNode);
     backdrop.appendChild(panel);
     root.appendChild(backdrop);
-    document.body.appendChild(root);
+    document.documentElement.appendChild(root);
 
+    // iOS Home Screen apps can rebuild the page shell during standalone startup.
+    // Keep the floating control mounted at the document root so body/canvas
+    // replacement cannot silently remove it.
+    const keepMounted = () => {
+      if (root && !root.isConnected && document.documentElement) {
+        document.documentElement.appendChild(root);
+      }
+      if (root) {
+        root.style.display = "block";
+        root.style.visibility = "visible";
+      }
+      if (button) {
+        button.style.display = "block";
+        button.style.visibility = "visible";
+        button.style.opacity = "1";
+      }
+      updatePosition();
+    };
+    const mountObserver = new MutationObserver(keepMounted);
+    mountObserver.observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", updatePosition, { passive: true });
     window.addEventListener("scroll", updatePosition, { passive: true });
     document.addEventListener("keydown", event => {
       if (event.key === "Escape" && isOpen) closePanel();
     });
 
-    window.setInterval(tick, 200);
+    window.setInterval(() => { keepMounted(); tick(); }, 200);
     tick();
     console.info("[RBC27+] Floating mod settings button installed:", !!document.getElementById(BUTTON_ID));
   }
